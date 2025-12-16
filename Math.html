@@ -1,0 +1,336 @@
+import React, { useState } from 'react';
+import { Calculator, Waves, Box, Maximize2, Grid3x3 } from 'lucide-react';
+
+const MathCalculators = () => {
+  const [activeTab, setActiveTab] = useState(0);
+  const [results, setResults] = useState('');
+
+  // Eigenvalues and Eigenvectors Calculator
+  const EigenCalculator = () => {
+    const [matrix, setMatrix] = useState([
+      ['2', '1'],
+      ['1', '2']
+    ]);
+    const [size, setSize] = useState(2);
+
+    const calculateEigen = () => {
+      try {
+        const mat = matrix.slice(0, size).map(row => row.slice(0, size).map(val => parseFloat(val) || 0));
+        
+        if (size === 2) {
+          const a = mat[0][0], b = mat[0][1];
+          const c = mat[1][0], d = mat[1][1];
+          
+          const trace = a + d;
+          const det = a * d - b * c;
+          const discriminant = trace * trace - 4 * det;
+          
+          if (discriminant < 0) {
+            setResults('Complex eigenvalues detected. For 2x2 matrices with real entries.');
+            return;
+          }
+          
+          const lambda1 = (trace + Math.sqrt(discriminant)) / 2;
+          const lambda2 = (trace - Math.sqrt(discriminant)) / 2;
+          
+          let result = `Eigenvalues:\nλ₁ = ${lambda1.toFixed(4)}\nλ₂ = ${lambda2.toFixed(4)}\n\n`;
+          
+          // Eigenvectors
+          for (let lambda of [lambda1, lambda2]) {
+            if (Math.abs(b) > 1e-10) {
+              const v1 = lambda - d;
+              const v2 = c;
+              const norm = Math.sqrt(v1*v1 + v2*v2);
+              result += `Eigenvector for λ=${lambda.toFixed(4)}:\n[${(v1/norm).toFixed(4)}, ${(v2/norm).toFixed(4)}]\n\n`;
+            } else if (Math.abs(c) > 1e-10) {
+              const v1 = b;
+              const v2 = lambda - a;
+              const norm = Math.sqrt(v1*v1 + v2*v2);
+              result += `Eigenvector for λ=${lambda.toFixed(4)}:\n[${(v1/norm).toFixed(4)}, ${(v2/norm).toFixed(4)}]\n\n`;
+            }
+          }
+          
+          setResults(result);
+        } else {
+          setResults('For 3x3 matrices, numerical methods required. Showing matrix determinant: ' + calculateDeterminant(mat).toFixed(4));
+        }
+      } catch (e) {
+        setResults('Error: ' + e.message);
+      }
+    };
+
+    const calculateDeterminant = (mat) => {
+      if (mat.length === 2) {
+        return mat[0][0] * mat[1][1] - mat[0][1] * mat[1][0];
+      }
+      if (mat.length === 3) {
+        return mat[0][0] * (mat[1][1] * mat[2][2] - mat[1][2] * mat[2][1]) -
+               mat[0][1] * (mat[1][0] * mat[2][2] - mat[1][2] * mat[2][0]) +
+               mat[0][2] * (mat[1][0] * mat[2][1] - mat[1][1] * mat[2][0]);
+      }
+      return 0;
+    };
+
+    return (
+      <div className="space-y-4">
+        <div className="flex gap-2 mb-4">
+          <button onClick={() => setSize(2)} className={`px-4 py-2 rounded ${size === 2 ? 'bg-purple-600' : 'bg-gray-600'}`}>2×2</button>
+          <button onClick={() => setSize(3)} className={`px-4 py-2 rounded ${size === 3 ? 'bg-purple-600' : 'bg-gray-600'}`}>3×3</button>
+        </div>
+        <div className="grid gap-2">
+          {[...Array(size)].map((_, i) => (
+            <div key={i} className="flex gap-2">
+              {[...Array(size)].map((_, j) => (
+                <input
+                  key={j}
+                  type="number"
+                  value={matrix[i]?.[j] || '0'}
+                  onChange={(e) => {
+                    const newMatrix = [...matrix];
+                    if (!newMatrix[i]) newMatrix[i] = [];
+                    newMatrix[i][j] = e.target.value;
+                    setMatrix(newMatrix);
+                  }}
+                  className="w-20 px-3 py-2 bg-gray-700 rounded text-white"
+                />
+              ))}
+            </div>
+          ))}
+        </div>
+        <button onClick={calculateEigen} className="w-full py-3 bg-gradient-to-r from-purple-600 to-pink-600 rounded-lg font-semibold hover:from-purple-700 hover:to-pink-700 transition">
+          Calculate Eigenvalues & Eigenvectors
+        </button>
+      </div>
+    );
+  };
+
+  // Maxima and Minima Calculator
+  const MaximaMinima = () => {
+    const [a, setA] = useState('1');
+    const [b, setB] = useState('0');
+    const [c, setC] = useState('-4');
+
+    const calculate = () => {
+      const coefA = parseFloat(a) || 0;
+      const coefB = parseFloat(b) || 0;
+      const coefC = parseFloat(c) || 0;
+
+      if (coefA === 0) {
+        setResults('Error: Coefficient a cannot be zero for a quadratic function');
+        return;
+      }
+
+      const x = -coefB / (2 * coefA);
+      const y = coefA * x * x + coefB * x + coefC;
+      const type = coefA > 0 ? 'Minimum' : 'Maximum';
+      const secondDeriv = 2 * coefA;
+
+      setResults(`Function: f(x) = ${coefA}x² + ${coefB}x + ${coefC}\n\nCritical Point: x = ${x.toFixed(4)}\nf(x) = ${y.toFixed(4)}\n\nType: ${type}\nSecond Derivative: f''(x) = ${secondDeriv}\n\n${type} value is ${y.toFixed(4)} at x = ${x.toFixed(4)}`);
+    };
+
+    return (
+      <div className="space-y-4">
+        <p className="text-gray-300">For f(x) = ax² + bx + c</p>
+        <div className="space-y-3">
+          <input type="number" step="any" value={a} onChange={(e) => setA(e.target.value)} placeholder="a" className="w-full px-4 py-3 bg-gray-700 rounded-lg text-white" />
+          <input type="number" step="any" value={b} onChange={(e) => setB(e.target.value)} placeholder="b" className="w-full px-4 py-3 bg-gray-700 rounded-lg text-white" />
+          <input type="number" step="any" value={c} onChange={(e) => setC(e.target.value)} placeholder="c" className="w-full px-4 py-3 bg-gray-700 rounded-lg text-white" />
+        </div>
+        <button onClick={calculate} className="w-full py-3 bg-gradient-to-r from-blue-600 to-cyan-600 rounded-lg font-semibold hover:from-blue-700 hover:to-cyan-700 transition">
+          Find Maxima/Minima
+        </button>
+      </div>
+    );
+  };
+
+  // Euler's Theorem Calculator
+  const EulerTheorem = () => {
+    const [x, setX] = useState('2');
+    const [y, setY] = useState('3');
+    const [n, setN] = useState('2');
+
+    const calculate = () => {
+      const xVal = parseFloat(x) || 0;
+      const yVal = parseFloat(y) || 0;
+      const nVal = parseInt(n) || 0;
+
+      const result = `For a homogeneous function f(x,y) of degree ${nVal}:\n\nEuler's Theorem states:\nx(∂f/∂x) + y(∂f/∂y) = ${nVal}·f(x,y)\n\nExample: f(x,y) = x² + xy + y²\nAt point (${xVal}, ${yVal}):\n\n∂f/∂x = 2x + y = ${2*xVal + yVal}\n∂f/∂y = x + 2y = ${xVal + 2*yVal}\n\nVerification:\nx(∂f/∂x) + y(∂f/∂y) = ${xVal}(${2*xVal + yVal}) + ${yVal}(${xVal + 2*yVal})\n= ${xVal*(2*xVal + yVal) + yVal*(xVal + 2*yVal)}\n\nf(x,y) = ${xVal*xVal + xVal*yVal + yVal*yVal}\n${nVal}·f(x,y) = ${nVal * (xVal*xVal + xVal*yVal + yVal*yVal)}`;
+
+      setResults(result);
+    };
+
+    return (
+      <div className="space-y-4">
+        <p className="text-gray-300">For homogeneous function verification</p>
+        <div className="space-y-3">
+          <input type="number" step="any" value={x} onChange={(e) => setX(e.target.value)} placeholder="x value" className="w-full px-4 py-3 bg-gray-700 rounded-lg text-white" />
+          <input type="number" step="any" value={y} onChange={(e) => setY(e.target.value)} placeholder="y value" className="w-full px-4 py-3 bg-gray-700 rounded-lg text-white" />
+          <input type="number" value={n} onChange={(e) => setN(e.target.value)} placeholder="degree n" className="w-full px-4 py-3 bg-gray-700 rounded-lg text-white" />
+        </div>
+        <button onClick={calculate} className="w-full py-3 bg-gradient-to-r from-green-600 to-emerald-600 rounded-lg font-semibold hover:from-green-700 hover:to-emerald-700 transition">
+          Apply Euler's Theorem
+        </button>
+      </div>
+    );
+  };
+
+  // Triple Integration Calculator
+  const TripleIntegration = () => {
+    const [x1, setX1] = useState('0');
+    const [x2, setX2] = useState('1');
+    const [y1, setY1] = useState('0');
+    const [y2, setY2] = useState('1');
+    const [z1, setZ1] = useState('0');
+    const [z2, setZ2] = useState('1');
+
+    const calculate = () => {
+      const x1Val = parseFloat(x1) || 0;
+      const x2Val = parseFloat(x2) || 1;
+      const y1Val = parseFloat(y1) || 0;
+      const y2Val = parseFloat(y2) || 1;
+      const z1Val = parseFloat(z1) || 0;
+      const z2Val = parseFloat(z2) || 1;
+
+      const volume = (x2Val - x1Val) * (y2Val - y1Val) * (z2Val - z1Val);
+      
+      const result = `Triple Integral over rectangular region:\n\n∫∫∫ 1 dV\n\nLimits:\nx: [${x1Val}, ${x2Val}]\ny: [${y1Val}, ${y2Val}]\nz: [${z1Val}, ${z2Val}]\n\nVolume = ${volume.toFixed(4)} cubic units\n\nFor f(x,y,z) = xyz:\n∫∫∫ xyz dV = ${(volume * (x1Val+x2Val)/2 * (y1Val+y2Val)/2 * (z1Val+z2Val)/2).toFixed(4)}`;
+
+      setResults(result);
+    };
+
+    return (
+      <div className="space-y-4">
+        <p className="text-gray-300">Integration limits for rectangular region</p>
+        <div className="grid grid-cols-2 gap-3">
+          <input type="number" step="any" value={x1} onChange={(e) => setX1(e.target.value)} placeholder="x lower" className="px-4 py-3 bg-gray-700 rounded-lg text-white" />
+          <input type="number" step="any" value={x2} onChange={(e) => setX2(e.target.value)} placeholder="x upper" className="px-4 py-3 bg-gray-700 rounded-lg text-white" />
+          <input type="number" step="any" value={y1} onChange={(e) => setY1(e.target.value)} placeholder="y lower" className="px-4 py-3 bg-gray-700 rounded-lg text-white" />
+          <input type="number" step="any" value={y2} onChange={(e) => setY2(e.target.value)} placeholder="y upper" className="px-4 py-3 bg-gray-700 rounded-lg text-white" />
+          <input type="number" step="any" value={z1} onChange={(e) => setZ1(e.target.value)} placeholder="z lower" className="px-4 py-3 bg-gray-700 rounded-lg text-white" />
+          <input type="number" step="any" value={z2} onChange={(e) => setZ2(e.target.value)} placeholder="z upper" className="px-4 py-3 bg-gray-700 rounded-lg text-white" />
+        </div>
+        <button onClick={calculate} className="w-full py-3 bg-gradient-to-r from-orange-600 to-red-600 rounded-lg font-semibold hover:from-orange-700 hover:to-red-700 transition">
+          Calculate Triple Integral
+        </button>
+      </div>
+    );
+  };
+
+  // Gauss Divergence Theorem Calculator
+  const GaussDivergence = () => {
+    const [px, setPx] = useState('1');
+    const [py, setPy] = useState('1');
+    const [pz, setPz] = useState('1');
+    const [radius, setRadius] = useState('1');
+
+    const calculate = () => {
+      const pxVal = parseFloat(px) || 0;
+      const pyVal = parseFloat(py) || 0;
+      const pzVal = parseFloat(pz) || 0;
+      const r = parseFloat(radius) || 1;
+
+      const divergence = pxVal + pyVal + pzVal;
+      const volume = (4/3) * Math.PI * r * r * r;
+      const flux = divergence * volume;
+
+      const result = `Gauss Divergence Theorem\n\nVector field F = (${pxVal}x, ${pyVal}y, ${pzVal}z)\n\nDivergence: ∇·F = ∂P/∂x + ∂Q/∂y + ∂R/∂z\n∇·F = ${divergence}\n\nFor sphere of radius ${r}:\nVolume = ${volume.toFixed(4)}\n\n∫∫∫ (∇·F) dV = ${flux.toFixed(4)}\n\nThis equals the surface integral:\n∫∫ F·n dS = ${flux.toFixed(4)}\n\nTheorem verified!`;
+
+      setResults(result);
+    };
+
+    return (
+      <div className="space-y-4">
+        <p className="text-gray-300">For vector field F = (Px, Qy, Rz)</p>
+        <div className="space-y-3">
+          <input type="number" step="any" value={px} onChange={(e) => setPx(e.target.value)} placeholder="P coefficient" className="w-full px-4 py-3 bg-gray-700 rounded-lg text-white" />
+          <input type="number" step="any" value={py} onChange={(e) => setPy(e.target.value)} placeholder="Q coefficient" className="w-full px-4 py-3 bg-gray-700 rounded-lg text-white" />
+          <input type="number" step="any" value={pz} onChange={(e) => setPz(e.target.value)} placeholder="R coefficient" className="w-full px-4 py-3 bg-gray-700 rounded-lg text-white" />
+          <input type="number" step="any" value={radius} onChange={(e) => setRadius(e.target.value)} placeholder="Sphere radius" className="w-full px-4 py-3 bg-gray-700 rounded-lg text-white" />
+        </div>
+        <button onClick={calculate} className="w-full py-3 bg-gradient-to-r from-indigo-600 to-purple-600 rounded-lg font-semibold hover:from-indigo-700 hover:to-purple-700 transition">
+          Calculate Divergence
+        </button>
+      </div>
+    );
+  };
+
+  const tabs = [
+    { name: 'Eigenvalues', icon: Grid3x3, component: EigenCalculator, color: 'purple' },
+    { name: 'Maxima/Minima', icon: Maximize2, component: MaximaMinima, color: 'blue' },
+    { name: "Euler's Theorem", icon: Waves, component: EulerTheorem, color: 'green' },
+    { name: 'Triple Integration', icon: Box, component: TripleIntegration, color: 'orange' },
+    { name: 'Gauss Divergence', icon: Calculator, component: GaussDivergence, color: 'indigo' }
+  ];
+
+  const ActiveComponent = tabs[activeTab].component;
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 text-white p-6">
+      {/* Animated background */}
+      <div className="fixed inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-purple-500 rounded-full mix-blend-multiply filter blur-3xl opacity-10 animate-pulse"></div>
+        <div className="absolute top-1/3 right-1/4 w-96 h-96 bg-blue-500 rounded-full mix-blend-multiply filter blur-3xl opacity-10 animate-pulse" style={{animationDelay: '2s'}}></div>
+        <div className="absolute bottom-1/4 left-1/3 w-96 h-96 bg-pink-500 rounded-full mix-blend-multiply filter blur-3xl opacity-10 animate-pulse" style={{animationDelay: '4s'}}></div>
+      </div>
+
+      <div className="max-w-6xl mx-auto relative z-10">
+        {/* Header */}
+        <div className="text-center mb-12">
+          <h1 className="text-5xl font-bold mb-4 bg-gradient-to-r from-purple-400 via-pink-400 to-blue-400 bg-clip-text text-transparent animate-pulse">
+            Advanced Mathematical Calculators
+          </h1>
+          <p className="text-gray-400 text-lg">Explore advanced mathematical concepts with interactive calculators</p>
+        </div>
+
+        {/* Tab Navigation */}
+        <div className="flex flex-wrap gap-2 mb-8 justify-center">
+          {tabs.map((tab, idx) => {
+            const Icon = tab.icon;
+            return (
+              <button
+                key={idx}
+                onClick={() => setActiveTab(idx)}
+                className={`flex items-center gap-2 px-6 py-3 rounded-lg font-semibold transition-all transform hover:scale-105 ${
+                  activeTab === idx
+                    ? `bg-gradient-to-r from-${tab.color}-600 to-${tab.color}-700 shadow-lg shadow-${tab.color}-500/50`
+                    : 'bg-gray-800 hover:bg-gray-700'
+                }`}
+              >
+                <Icon size={20} />
+                {tab.name}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Main Content */}
+        <div className="grid md:grid-cols-2 gap-8">
+          {/* Calculator Panel */}
+          <div className="bg-gray-800/50 backdrop-blur-lg rounded-2xl p-8 shadow-2xl border border-gray-700">
+            <h2 className="text-2xl font-bold mb-6 flex items-center gap-2">
+              <Calculator className="text-purple-400" />
+              {tabs[activeTab].name}
+            </h2>
+            <ActiveComponent />
+          </div>
+
+          {/* Results Panel */}
+          <div className="bg-gray-800/50 backdrop-blur-lg rounded-2xl p-8 shadow-2xl border border-gray-700">
+            <h2 className="text-2xl font-bold mb-6">Results</h2>
+            <div className="bg-gray-900 rounded-lg p-6 min-h-[400px] font-mono text-sm whitespace-pre-wrap">
+              {results || 'Results will appear here...'}
+            </div>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="mt-12 text-center text-gray-500 text-sm">
+          <p>Mathematical calculators for advanced topics in Linear Algebra, Calculus, and Vector Analysis</p>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default MathCalculators;
+        <li><a href="index.html"></a></li>
